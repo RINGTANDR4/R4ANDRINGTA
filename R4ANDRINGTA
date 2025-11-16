@@ -1,0 +1,205 @@
+local Players = game:GetService("Players")
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Workspace = game:GetService("Workspace")
+
+local RunService = game:GetService("RunService")
+
+local task = task
+
+local plr = Players.LocalPlayer
+
+local AUTO_SELL = {
+
+    "Orcalita Orcala",
+
+    "Tralalero Tralala", 
+
+    "Tralalita Tralala",
+
+    "Trulimero Trulicina",
+
+    "Blueberrinni Octopusini",
+
+    "Trippi Troppi",
+
+    "Los Orcalitos",
+
+    "Orcalero Orcala",
+
+    "Crabbo Limonetta",
+
+    "Belula Beluga",
+
+    "Bananita Dolphinita",
+
+    "Trippi Troppi Troppa Trippa",
+
+    "Tentacolo Tecnico",
+
+    "Squalanana",
+
+    "Zombie Trala",
+
+    "Extinct Tralalero",
+
+    "Las Tralaleritas",
+
+    "Los Tralaleritos"
+
+}
+
+local myBase
+
+local function findBase()
+
+    if myBase and myBase.Parent then return myBase end
+
+    local plots = Workspace:FindFirstChild("Plots")
+
+    if not plots then return end
+
+    local n, d = plr.Name:lower(), (plr.DisplayName or ""):lower()
+
+    for _, plot in pairs(plots:GetChildren()) do
+
+        local sign = plot:FindFirstChild("PlotSign")
+
+        if sign then
+
+            local label = sign:FindFirstChild("SurfaceGui") and sign.SurfaceGui:FindFirstChild("Frame") and sign.SurfaceGui.Frame:FindFirstChild("TextLabel")
+
+            if label then
+
+                local t = label.Text:lower()
+
+                if t:find(n) or t:find(d) then
+
+                    myBase = plot
+
+                    return plot
+
+                end
+
+            end
+
+        end
+
+    end
+
+end
+
+while not findBase() do
+
+    task.wait(2)
+
+end
+
+local function getToSell(base)
+
+    local sell = {}
+
+    if not base then return sell end
+
+    local pods = base:FindFirstChild("AnimalPodiums")
+
+    if not pods then return sell end
+
+    for _, p in pairs(pods:GetChildren()) do
+
+        local b = p:FindFirstChild("Base")
+
+        if b then
+
+            local s = b:FindFirstChild("Spawn")
+
+            if s then
+
+                local a = s:FindFirstChild("Attachment")
+
+                if a then
+
+                    local o = a:FindFirstChild("AnimalOverhead")
+
+                    if o then
+
+                        local nameLabel = o:FindFirstChild("DisplayName")
+
+                        if nameLabel and nameLabel.Text ~= "" then
+
+                            for _, v in ipairs(AUTO_SELL) do
+
+                                if nameLabel.Text:find(v) then
+
+                                    table.insert(sell, tonumber(p.Name))
+
+                                    break
+
+                                end
+
+                            end
+
+                        end
+
+                    end
+
+                end
+
+            end
+
+        end
+
+    end
+
+    return sell
+
+end
+
+local sellRemote = ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Net"):WaitForChild("RE/PlotService/Sell")
+
+RunService.Heartbeat:Connect(function()
+
+    local s = getToSell(myBase)
+
+    for _, n in pairs(s) do
+
+        pcall(function() sellRemote:FireServer(n) end)
+
+    end
+
+end)
+
+getgenv().farm = true
+
+local argsCast = {0}
+
+local lastCast = tick()
+
+task.spawn(function()
+
+    while getgenv().farm do
+
+        task.wait()
+
+        pcall(function()
+
+            ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Net"):WaitForChild("RE/FishingRod.MinigameClick"):FireServer()
+
+        end)
+
+        if tick() - lastCast >= 10 then
+
+            lastCast = tick()
+
+            pcall(function()
+
+                ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Net"):WaitForChild("RE/FishingRod.Cast"):FireServer(unpack(argsCast))
+
+            end)
+
+        end
+
+    end
+
+end)
